@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>전체화면 브라우저</title>
+    <!-- Tailwind CSS (스타일링) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- HTML5 QR Code (QR 리더기) -->
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        /* 기본적으로 드래그 및 텍스트 선택 방지하여 앱처럼 보이게 함 */
+        body {
+            user-select: none;
+            -webkit-user-select: none;
+            overscroll-behavior: none;
+        }
+        /* iframe 스크롤바 숨기기 시도 */
+        iframe {
+            border: none;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white h-screen w-screen overflow-hidden flex flex-col font-sans">
+
+    <!-- 1. 시작 화면 (전체화면 권한 획득용) -->
+    <div id="view-start" class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+        <button onclick="startApp()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-2xl shadow-lg transform transition active:scale-95 text-lg md:text-xl">
+            전체화면으로 시작하기
+        </button>
+    </div>
+
+    <!-- 2. 메인 홈 화면 (아이콘 선택) -->
+    <div id="view-home" class="flex-1 flex flex-col items-center justify-center p-6 hidden">
+        <h2 class="text-2xl md:text-4xl font-semibold mb-12">연결 방식을 선택하세요</h2>
+        <div class="flex flex-col md:flex-row gap-8 w-full max-w-2xl px-4">
+            
+            <!-- 카메라 버튼 -->
+            <button onclick="showView('view-scanner')" class="flex-1 bg-gray-800 hover:bg-gray-700 rounded-3xl p-10 flex flex-col items-center justify-center gap-6 shadow-xl transition active:bg-gray-600 border border-gray-700">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 md:h-32 md:w-32 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span class="text-xl md:text-2xl font-medium">QR코드 스캔</span>
+            </button>
+
+            <!-- 연필 (주소 입력) 버튼 -->
+            <button onclick="showView('view-input')" class="flex-1 bg-gray-800 hover:bg-gray-700 rounded-3xl p-10 flex flex-col items-center justify-center gap-6 shadow-xl transition active:bg-gray-600 border border-gray-700">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 md:h-32 md:w-32 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+                <span class="text-xl md:text-2xl font-medium">주소 입력</span>
+            </button>
+
+        </div>
+    </div>
+
+    <!-- 3. QR 스캐너 화면 -->
+    <div id="view-scanner" class="flex-1 flex flex-col items-center justify-center hidden w-full h-full bg-black">
+        <div class="w-full max-w-lg p-4 relative flex flex-col h-full items-center justify-center">
+            <h2 class="text-xl font-bold mb-4 text-center">QR코드를 사각형 안에 맞춰주세요</h2>
+            <!-- 스캐너 렌더링 영역 -->
+            <div id="qr-reader" class="w-full bg-white rounded-lg overflow-hidden"></div>
+            
+            <button onclick="stopScannerAndGoHome()" class="mt-8 bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-full shadow-lg text-lg w-48">
+                취소
+            </button>
+        </div>
+    </div>
+
+    <!-- 4. 주소 입력 화면 -->
+    <div id="view-input" class="flex-1 flex flex-col items-center justify-center p-6 hidden">
+        <div class="w-full max-w-md bg-gray-800 p-8 rounded-3xl shadow-2xl border border-gray-700">
+            <h2 class="text-2xl font-bold mb-6 text-center">웹 주소 입력</h2>
+            <form onsubmit="handleUrlSubmit(event)" class="flex flex-col gap-4">
+                <input type="text" id="url-input" placeholder="example.com" 
+                    class="w-full bg-gray-900 text-white border border-gray-600 rounded-xl px-4 py-4 text-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500 transition"
+                    autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                
+                <div class="flex gap-4 mt-4">
+                    <button type="button" onclick="showView('view-home')" class="flex-1 bg-gray-600 hover:bg-gray-500 text-white font-bold py-3 px-4 rounded-xl text-lg">
+                        취소
+                    </button>
+                    <button type="submit" class="flex-1 bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-4 rounded-xl text-lg">
+                        이동하기
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 5. 내부 브라우저 화면 (iframe) -->
+    <div id="view-browser" class="flex-1 flex-col hidden relative w-full h-full bg-white">
+        <!-- iframe을 통해 웹사이트 로드 (전체화면 유지의 핵심) -->
+        <iframe id="browser-frame" src="" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+        
+        <!-- 돌아가기 플로팅 버튼 -->
+        <button onclick="showView('view-home')" class="absolute bottom-6 right-6 bg-gray-900/80 backdrop-blur text-white p-4 rounded-full shadow-2xl hover:bg-gray-800 transition transform hover:scale-105 border border-gray-700 flex items-center justify-center z-50">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
+        </button>
+    </div>
+
+    <script>
+        // === 상태 및 DOM 요소 관리 ===
+        const views = ['view-start', 'view-home', 'view-scanner', 'view-input', 'view-browser'];
+        let html5QrcodeScanner = null;
+
+        // 화면 전환 함수
+        function showView(viewId) {
+            // 모든 뷰 숨기기
+            views.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.classList.add('hidden');
+                    el.classList.remove('flex'); // Tailwind flex 제거
+                }
+            });
+
+            // 선택한 뷰 보이기
+            const targetEl = document.getElementById(viewId);
+            if (targetEl) {
+                targetEl.classList.remove('hidden');
+                targetEl.classList.add('flex');
+            }
+
+            // 뷰에 따른 특수 동작 처리
+            if (viewId === 'view-scanner') {
+                startScanner();
+            } else if (viewId === 'view-input') {
+                document.getElementById('url-input').value = '';
+                setTimeout(() => document.getElementById('url-input').focus(), 100);
+            } else if (viewId === 'view-home') {
+                // 홈으로 올 때는 iframe 내용 지우기
+                document.getElementById('browser-frame').src = '';
+            }
+        }
+
+        // 앱 시작 및 전체화면 요청
+        function startApp() {
+            enterFullscreen();
+            showView('view-home');
+        }
+
+        // 전체화면 API 호출 (브라우저 호환성 고려)
+        function enterFullscreen() {
+            const elem = document.documentElement;
+            if (elem.requestFullscreen) {
+                elem.requestFullscreen().catch(err => console.log(`Error attempting to enable fullscreen: ${err.message}`));
+            } else if (elem.webkitRequestFullscreen) { /* Safari */
+                elem.webkitRequestFullscreen();
+            } else if (elem.msRequestFullscreen) { /* IE11 */
+                elem.msRequestFullscreen();
+            }
+        }
+
+        // === URL 처리 및 브라우저 열기 ===
+        function openUrl(url) {
+            let finalUrl = url.trim();
+            // http나 https가 없으면 자동으로 https:// 붙이기
+            if (!/^https?:\/\//i.test(finalUrl)) {
+                finalUrl = 'https://' + finalUrl;
+            }
+            
+            const iframe = document.getElementById('browser-frame');
+            iframe.src = finalUrl;
+            showView('view-browser');
+        }
+
+        function handleUrlSubmit(event) {
+            event.preventDefault();
+            const inputUrl = document.getElementById('url-input').value;
+            if (inputUrl) {
+                openUrl(inputUrl);
+            }
+        }
+
+        // === QR 스캐너 로직 (html5-qrcode) ===
+        function startScanner() {
+            if (html5QrcodeScanner) {
+                html5QrcodeScanner.clear();
+            }
+
+            // QR 리더기 설정
+            html5QrcodeScanner = new Html5QrcodeScanner(
+                "qr-reader", 
+                { fps: 10, qrbox: { width: 250, height: 250 } }, 
+                false
+            );
+
+            // 스캔 성공 시 콜백
+            html5QrcodeScanner.render((decodedText, decodedResult) => {
+                // 스캔 성공 시 리더기 종료 후 URL 열기
+                html5QrcodeScanner.clear();
+                openUrl(decodedText);
+            }, (errorMessage) => {
+                // 스캔 중 지속적으로 발생하는 에러 무시 (배경 노이즈 등)
+            });
+        }
+
+        function stopScannerAndGoHome() {
+            if (html5QrcodeScanner) {
+                html5QrcodeScanner.clear().then(() => {
+                    showView('view-home');
+                }).catch(err => {
+                    console.error("Failed to clear scanner", err);
+                    showView('view-home');
+                });
+            } else {
+                showView('view-home');
+            }
+        }
+
+        // (선택적) 사용자가 ESC를 눌러 전체화면을 나갔을 때를 대비한 리스너
+        document.addEventListener('fullscreenchange', (event) => {
+            if (!document.fullscreenElement) {
+                // 전체화면이 해제된 경우 다시 시작 화면으로 돌려보낼 수 있습니다.
+                // showView('view-start');
+            }
+        });
+    </script>
+</body>
+</html>
