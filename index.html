@@ -3,23 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>전체화면 브라우저</title>
+    <title>전체화면 키오스크 브라우저</title>
     <!-- Tailwind CSS (스타일링) -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- HTML5 QR Code (QR 리더기) -->
+    <!-- HTML5 QR Code (QR 리더기) - 버전업 -->
     <script src="https://unpkg.com/html5-qrcode"></script>
     <style>
-        /* 기본적으로 드래그 및 텍스트 선택 방지하여 앱처럼 보이게 함 */
+        /* 기본적으로 드래그 및 텍스트 선택 방지 */
         body {
             user-select: none;
             -webkit-user-select: none;
             overscroll-behavior: none;
+            overflow: hidden;
         }
-        /* iframe 스크롤바 숨기기 시도 */
+        /* iframe 스크롤바 숨기기 및 가득 채우기 */
         iframe {
             border: none;
             width: 100%;
             height: 100%;
+        }
+        /* QR Reader 사각형 스타일 커스텀 */
+        #qr-reader__scan_region {
+            border: none !important; /* 라이브러리 기본 테두리 제거 */
         }
     </style>
 </head>
@@ -34,10 +39,9 @@
 
     <!-- 2. 메인 홈 화면 (아이콘 선택) -->
     <div id="view-home" class="flex-1 flex flex-col items-center justify-center p-6 hidden">
-        <h2 class="text-2xl md:text-4xl font-semibold mb-12">연결 방식을 선택하세요</h2>
         <div class="flex flex-col md:flex-row gap-8 w-full max-w-2xl px-4">
             
-            <!-- 카메라 버튼 -->
+            <!-- 카메라 버튼 (QR 스캔) -->
             <button onclick="showView('view-scanner')" class="flex-1 bg-gray-800 hover:bg-gray-700 rounded-3xl p-10 flex flex-col items-center justify-center gap-6 shadow-xl transition active:bg-gray-600 border border-gray-700">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 md:h-32 md:w-32 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
@@ -57,14 +61,29 @@
         </div>
     </div>
 
-    <!-- 3. QR 스캐너 화면 -->
-    <div id="view-scanner" class="flex-1 flex flex-col items-center justify-center hidden w-full h-full bg-black">
-        <div class="w-full max-w-lg p-4 relative flex flex-col h-full items-center justify-center">
-            <h2 class="text-xl font-bold mb-4 text-center">QR코드를 사각형 안에 맞춰주세요</h2>
-            <!-- 스캐너 렌더링 영역 -->
-            <div id="qr-reader" class="w-full bg-white rounded-lg overflow-hidden"></div>
+    <!-- 3. QR 스캐너 화면 (카메라 직접 활성화 방식) -->
+    <div id="view-scanner" class="flex-1 flex flex-col items-center justify-center hidden w-full h-full bg-black relative">
+        <div class="w-full max-w-lg p-6 relative flex flex-col items-center justify-center z-10">
             
-            <button onclick="stopScannerAndGoHome()" class="mt-8 bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-full shadow-lg text-lg w-48">
+            <!-- 카메라 스캔 영역 -->
+            <div id="qr-reader" class="w-full bg-gray-800rounded-lg overflow-hidden relative shadow-2xl aspect-square border-4 border-dashed border-gray-600 flex items-center justify-center">
+                <!-- 카메라 활성화 전 메시지/버튼 -->
+                <div id="qr-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 gap-6 z-20 bg-gray-800/90 backdrop-blur-sm rounded-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <p class="text-gray-400">아래 버튼을 눌러 카메라를 켜주세요.<br>사각형 안에 QR코드를 맞추면 자동으로 인식합니다.</p>
+                    <button onclick="startCameraDirectly()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition active:scale-95 text-base flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M4 5a2 2 0 012-2h8a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 1a1 1 0 112 0 1 1 0 01-2 0zm11.293.293a1 1 0 10-1.414 1.414L15.414 8l-1.414 1.414a1 1 0 101.414 1.414L16.828 9.414l1.414 1.414a1 1 0 001.414-1.414L18.242 8l1.414-1.414z" clip-rule="evenodd" />
+                        </svg>
+                        카메라 켜기 (직접 촬영)
+                    </button>
+                </div>
+            </div>
+            
+            <button onclick="stopCameraAndGoHome()" class="mt-8 bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-full shadow-lg text-lg w-48 transition active:scale-95">
                 취소
             </button>
         </div>
@@ -75,15 +94,15 @@
         <div class="w-full max-w-md bg-gray-800 p-8 rounded-3xl shadow-2xl border border-gray-700">
             <h2 class="text-2xl font-bold mb-6 text-center">웹 주소 입력</h2>
             <form onsubmit="handleUrlSubmit(event)" class="flex flex-col gap-4">
-                <input type="text" id="url-input" placeholder="example.com" 
+                <input type="text" id="url-input" placeholder="example.com (https:// 자동 추가됨)" 
                     class="w-full bg-gray-900 text-white border border-gray-600 rounded-xl px-4 py-4 text-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500 transition"
                     autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
                 
                 <div class="flex gap-4 mt-4">
-                    <button type="button" onclick="showView('view-home')" class="flex-1 bg-gray-600 hover:bg-gray-500 text-white font-bold py-3 px-4 rounded-xl text-lg">
+                    <button type="button" onclick="showView('view-home')" class="flex-1 bg-gray-600 hover:bg-gray-500 text-white font-bold py-3 px-4 rounded-xl text-lg transition active:scale-95">
                         취소
                     </button>
-                    <button type="submit" class="flex-1 bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-4 rounded-xl text-lg">
+                    <button type="submit" class="flex-1 bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-4 rounded-xl text-lg transition active:scale-95">
                         이동하기
                     </button>
                 </div>
@@ -91,13 +110,13 @@
         </div>
     </div>
 
-    <!-- 5. 내부 브라우저 화면 (iframe) -->
+    <!-- 5. 내부 브라우저 화면 (iframe) - 지속적인 전체화면 유지의 핵심 -->
     <div id="view-browser" class="flex-1 flex-col hidden relative w-full h-full bg-white">
-        <!-- iframe을 통해 웹사이트 로드 (전체화면 유지의 핵심) -->
+        <!-- iframe을 통해 웹사이트 로드 -->
         <iframe id="browser-frame" src="" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
         
         <!-- 돌아가기 플로팅 버튼 -->
-        <button onclick="showView('view-home')" class="absolute bottom-6 right-6 bg-gray-900/80 backdrop-blur text-white p-4 rounded-full shadow-2xl hover:bg-gray-800 transition transform hover:scale-105 border border-gray-700 flex items-center justify-center z-50">
+        <button onclick="showView('view-home')" class="absolute bottom-6 right-6 bg-gray-900/80 backdrop-blur text-white p-4 rounded-full shadow-2xl hover:bg-gray-800 transition transform hover:scale-110 border border-gray-700 flex items-center justify-center z-50">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
             </svg>
@@ -107,35 +126,35 @@
     <script>
         // === 상태 및 DOM 요소 관리 ===
         const views = ['view-start', 'view-home', 'view-scanner', 'view-input', 'view-browser'];
-        let html5QrcodeScanner = null;
+        let html5QrCode = null; // Html5Qrcode 인스턴스 (직접 제어용)
+        const qrConfig = { fps: 10, qrbox: { width: 250, height: 250 } }; // 스캔 영역 설정
 
         // 화면 전환 함수
         function showView(viewId) {
-            // 모든 뷰 숨기기
             views.forEach(id => {
                 const el = document.getElementById(id);
                 if (el) {
                     el.classList.add('hidden');
-                    el.classList.remove('flex'); // Tailwind flex 제거
+                    el.classList.remove('flex');
                 }
             });
 
-            // 선택한 뷰 보이기
             const targetEl = document.getElementById(viewId);
             if (targetEl) {
                 targetEl.classList.remove('hidden');
                 targetEl.classList.add('flex');
             }
 
-            // 뷰에 따른 특수 동작 처리
             if (viewId === 'view-scanner') {
-                startScanner();
+                // 스캐너 뷰 진입 시 카메라는 켜지 않고 placeholder만 보여줌
+                document.getElementById('qr-placeholder').classList.remove('hidden');
+                document.getElementById('qr-placeholder').classList.add('flex');
             } else if (viewId === 'view-input') {
                 document.getElementById('url-input').value = '';
                 setTimeout(() => document.getElementById('url-input').focus(), 100);
             } else if (viewId === 'view-home') {
-                // 홈으로 올 때는 iframe 내용 지우기
                 document.getElementById('browser-frame').src = '';
+                stopCameraAndGoHome(); // 홈으로 올 때 카메라가 켜져있다면 끔
             }
         }
 
@@ -152,15 +171,12 @@
                 elem.requestFullscreen().catch(err => console.log(`Error attempting to enable fullscreen: ${err.message}`));
             } else if (elem.webkitRequestFullscreen) { /* Safari */
                 elem.webkitRequestFullscreen();
-            } else if (elem.msRequestFullscreen) { /* IE11 */
-                elem.msRequestFullscreen();
             }
         }
 
         // === URL 처리 및 브라우저 열기 ===
         function openUrl(url) {
             let finalUrl = url.trim();
-            // http나 https가 없으면 자동으로 https:// 붙이기
             if (!/^https?:\/\//i.test(finalUrl)) {
                 finalUrl = 'https://' + finalUrl;
             }
@@ -178,35 +194,55 @@
             }
         }
 
-        // === QR 스캐너 로직 (html5-qrcode) ===
-        function startScanner() {
-            if (html5QrcodeScanner) {
-                html5QrcodeScanner.clear();
+        // === QR 스캐너 로직 (Html5Qrcode 인스턴스 직접 제어 방식) ===
+        
+        // 사용자가 [카메라 켜기] 버튼을 눌렀을 때 실행
+        function startCameraDirectly() {
+            if (html5QrCode && html5QrCode.isScanning) {
+                return; // 이미 스캔 중이면 무시
             }
 
-            // QR 리더기 설정
-            html5QrcodeScanner = new Html5QrcodeScanner(
-                "qr-reader", 
-                { fps: 10, qrbox: { width: 250, height: 250 } }, 
-                false
-            );
+            const placeholder = document.getElementById('qr-placeholder');
+            placeholder.classList.add('hidden'); // placeholder 숨기기
+            placeholder.classList.remove('flex');
 
-            // 스캔 성공 시 콜백
-            html5QrcodeScanner.render((decodedText, decodedResult) => {
-                // 스캔 성공 시 리더기 종료 후 URL 열기
-                html5QrcodeScanner.clear();
-                openUrl(decodedText);
-            }, (errorMessage) => {
-                // 스캔 중 지속적으로 발생하는 에러 무시 (배경 노이즈 등)
+            // 1. 인스턴스 생성 (없을 경우)
+            if (!html5QrCode) {
+                html5QrCode = new Html5Qrcode("qr-reader");
+            }
+
+            // 2. 후면 카메라(facemode: environment)로 카메라 시작 요청
+            html5QrCode.start(
+                { facingMode: "environment" }, 
+                qrConfig,
+                (decodedText, decodedResult) => {
+                    // 스캔 성공 시
+                    console.log(`Scan result: ${decodedText}`, decodedResult);
+                    // 카메라 끄고 URL 열기
+                    stopCameraAndGoHome(); // 카메라를 끄는 동작 포함
+                    openUrl(decodedText);
+                },
+                (errorMessage) => {
+                    // 스캔 중 지속적으로 발생하는 에러 (무시)
+                }
+            )
+            .catch((err) => {
+                // 카메라 권한 거부 또는 시작 실패 시
+                console.error("Unable to start camera", err);
+                alert("카메라를 켤 수 없습니다. 권한을 허용했는지 확인해주세요.\n\n오류: " + err);
+                placeholder.classList.remove('hidden'); // 다시 placeholder 보여줌
+                placeholder.classList.add('flex');
             });
         }
 
-        function stopScannerAndGoHome() {
-            if (html5QrcodeScanner) {
-                html5QrcodeScanner.clear().then(() => {
+        function stopCameraAndGoHome() {
+            if (html5QrCode && html5QrCode.isScanning) {
+                html5QrCode.stop().then((ignore) => {
+                    // 스캔 종료 완료
                     showView('view-home');
-                }).catch(err => {
-                    console.error("Failed to clear scanner", err);
+                }).catch((err) => {
+                    // 종료 실패 시에도 홈으로 이동
+                    console.error("Unable to stop camera", err);
                     showView('view-home');
                 });
             } else {
@@ -214,13 +250,6 @@
             }
         }
 
-        // (선택적) 사용자가 ESC를 눌러 전체화면을 나갔을 때를 대비한 리스너
-        document.addEventListener('fullscreenchange', (event) => {
-            if (!document.fullscreenElement) {
-                // 전체화면이 해제된 경우 다시 시작 화면으로 돌려보낼 수 있습니다.
-                // showView('view-start');
-            }
-        });
     </script>
 </body>
 </html>
